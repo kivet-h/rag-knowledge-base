@@ -19,11 +19,26 @@ class Settings(BaseSettings):
     app_name: str = "rag-knowledge-base"
     log_level: str = "INFO"
     database_url: str = "postgresql+asyncpg://rag:rag@localhost:5432/rag_kb"
+
+    # ===== COS =====
     cos_secret_id: str = ""
     cos_secret_key: str = ""
     cos_region: str = "ap-chengdu"
     cos_bucket: str = ""
     cors_origins: str = "http://localhost:5173"
+
+    # ===== Embedding（DashScope OpenAI 兼容协议）=====
+    embedding_api_key: str = ""
+    embedding_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    embedding_model: str = "text-embedding-v3"
+    # 维度需与 alembic 迁移中 Vector(N) 保持一致；改维度需要重建表
+    embedding_dim: int = 1024
+    embedding_batch_size: int = 10
+
+    # ===== 文档上传与切分 =====
+    upload_max_size_mb: int = 50
+    chunk_size: int = 600
+    chunk_overlap: int = 60
 
     # cos_configured 属性是用来做配置检测的，COS 三个关键字段有一个为空就返回 False，可以用它判断健康检查时是否要跳过 COS 检测。
     @property

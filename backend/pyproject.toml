@@ -9,6 +9,7 @@ dependencies = [
     "asyncpg>=0.32.0",
     "cos-python-sdk-v5>=1.9.47",
     "fastapi>=0.168.0",
+    "pgvector>=0.5.1",
     "pydantic-settings>=2.16.4",
     "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.56.0",

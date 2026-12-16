@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 
+from app.core.config import settings
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -9,27 +10,25 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from app.core.config import settings
-
 # 创建异步数据库引擎：负责和数据库建立连接、管理连接池
 engine: AsyncEngine = create_async_engine(
     settings.database_url,
     echo=False,
-    pool_pre_ping=True, # 每次取连接前做心跳检测，避免拿到已断开的连接
+    pool_pre_ping=True,  # 每次取连接前做心跳检测，避免拿到已断开的连接
 )
 
 # 会话工厂：用来批量生成 AsyncSession
-AsyncSessionLocal:async_sessionmaker[AsyncSession] = async_sessionmaker(
+AsyncSessionLocal: async_sessionmaker[AsyncSession] = async_sessionmaker(
     bind=engine,
-    expire_on_commit=False, # 表示执行commit()之后，不要把ORM对象里的字段标记为过期
-    autoflush=False
+    expire_on_commit=False,  # 表示执行commit()之后，不要把ORM对象里的字段标记为过期
+    autoflush=False,
 )
+
 
 async def get_session() -> AsyncIterator[AsyncSession]:
     """FastAPI依赖：提供请求级AsyncSession"""
     async with AsyncSessionLocal() as session:
         yield session
-
 
 
 # 分段解释：
@@ -49,5 +48,5 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 #    - `yield session`：把会话交给接口函数使用；
 #    - 请求结束后，`async with` 自动关闭、归还连接到连接池。
 
-# > 
+# >
 # > 数据流：请求进来 → 调用 `get_session` → 拿到 `AsyncSession` → 接口执行增删改查 → 请求结束自动回收会话。

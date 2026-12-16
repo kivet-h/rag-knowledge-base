@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from app.db.sission import get_session
+from app.db.session import get_session
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 

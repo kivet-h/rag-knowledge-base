@@ -3,10 +3,9 @@
 from dataclasses import dataclass
 from uuid import UUID
 
+from app.db.models import DocumentChunk
 from sqlalchemy import Sequence, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from backend.app.db.models import DocumentChunk
 
 
 @dataclass(frozen=True)

@@ -20,7 +20,7 @@ from fastapi import APIRouter, BackgroundTasks, File, Query, Response, UploadFil
 
 # - **`prefix`**：这个文件里所有路径自动加前缀。所以下面写 `@router.get("")` 实际是 `GET /documents`，写 `"/{document_id}"` 实际是 `GET /documents/{document_id}`。
 # - **`tags`**：只影响 Swagger UI（`/docs`）里的分组标题，方便前端 / 测试按模块折叠。
-router = APIRouter(prefix="documents", tags=["documents"])
+router = APIRouter(prefix="/documents", tags=["documents"])
 
 
 # ====================================================== 文档操作 ======================================================

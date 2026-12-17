@@ -23,7 +23,7 @@ def get_embeddings() -> Embeddings:
         api_key=settings.embedding_api_key,
         base_url=settings.embedding_base_url,
         dimensions=settings.embedding_dim,
-        chunk_size=settings.chunk_size,
+        chunk_size=settings.embedding_batch_size,
         check_embedding_ctx_length=False,  # 接非 OpenAI 官方端点时的必填项：默认 `True` 会让 LangChain 用 `tiktoken` 按 OpenAI 模型名算 token 并预截断，`text-embedding-v3` 不在它的词表里，容易在请求发出前就报与 DashScope 无关的错。
     )
 

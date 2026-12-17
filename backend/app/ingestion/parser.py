@@ -25,7 +25,7 @@ class DocumentParseError(AppException):
 _converter: DocumentConverter | None = None
 
 
-async def _get_converter() -> DocumentConverter:
+def _get_converter() -> DocumentConverter:
     """`DocumentConverter()` 是**重量级构造**：
     它内部会注册各个格式的 backend、加载版面分析模型和表格识别模型（首次还会从 HuggingFace 下模型文件）。
     如果你每次解析都 `DocumentConverter()`，那就是每个文件都重新加载一遍模型 —— 单份文档的解析时间可能从 3 秒变成 30 秒，内存也会反复涨落。"""
@@ -35,7 +35,7 @@ async def _get_converter() -> DocumentConverter:
     return _converter
 
 
-async def _convert_async(fileName: str, content: bytes) -> str:
+def _convert_async(fileName: str, content: bytes) -> str:
     """**把字节变成 Markdown**
     - `io.BytesIO(content)` 把内存里的 bytes 包成**类文件对象**，让只认真文件句柄的库也能读；
     - `DocumentStream(name=..., stream=...)` 给它贴上文件名（格式判断依据）；

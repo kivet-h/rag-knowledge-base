@@ -29,7 +29,7 @@ def split(documents: list[Document]) -> list[Document]:
     # 给每个 chunk 补上两个元数据 chunk_index 和 chunk_hash。
     # chunk_index 是切分顺序，用来在前端按顺序展示；
     # chunk_hash 是对 `page_content` 算的 md5，得到 32 位十六进制串
-    for index, chunk in chunks:
+    for index, chunk in enumerate(chunks):
         chunk.metadata["chunk_index"] = index
         chunk.metadata["chunk_hash"] = hashlib.md5(
             chunk.page_content.encode("utf-8")  # `hashlib` 只吃 bytes，中文必须先编码

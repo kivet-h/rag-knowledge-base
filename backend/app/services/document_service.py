@@ -78,7 +78,7 @@ class DocumentService:
         """将文件上传至服务器"""
         mime_type, suffix = _resolve_mime_and_suffix(file)
 
-        content = file.read()
+        content = await file.read()
         max_bytes = settings.upload_max_size_mb * 1024 * 1024
         if len(content) == 0:
             raise ValidationError("上传文件为空")

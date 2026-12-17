@@ -1,7 +1,6 @@
 """腾讯云 COS 客户端封装"""
 
 import asyncio
-from platform import node
 
 from app.core.config import settings
 from app.core.exceptions import ConfigurationError
@@ -70,7 +69,7 @@ class CosClient:
 
         return await asyncio.to_thread(_read)
 
-    async def edlete_object(self, key: str) -> None:
+    async def delete_object(self, key: str) -> None:
         """删除指定 object 的流式对象。腾讯云 SDK 删除不存在的 key 不会抛 404，天然幂等"""
         await asyncio.to_thread(
             self._client.delete_object, Bucket=self._bucket, Key=key

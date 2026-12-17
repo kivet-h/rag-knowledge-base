@@ -19,7 +19,7 @@ import { deleteDocument, listDocuments, retryDocument, uploadDocument } from "@/
 import type { DocumentRead } from "@/client/types.gen";
 import { getStatusColor, getStatusLabel, isTerminalStatus } from "@/utils/documentStatus";
 import { formatSize } from "@/utils/documentFile";
-import { DELETABLE_STATUSES } from "@/constant/docoment";
+import { DELETABLE_STATUSES } from "@/constant/document";
 
 type StatusFilter = DocumentRead["status"] | "all";
 

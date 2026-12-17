@@ -31,7 +31,7 @@ import {
 } from "@/client/sdk.gen";
 import { getStatusColor, getStatusLabel, isTerminalStatus } from "@/utils/documentStatus";
 import { buildDocumentFileUrl, canPreviewInline, formatSize } from "@/utils/documentFile";
-import { CHUNK_PAGE_SIZE, DELETABLE_STATUSES } from "@/constant/docoment";
+import { CHUNK_PAGE_SIZE, DELETABLE_STATUSES } from "@/constant/document";
 import { ChunkDetailBody, ChunksSection, PreviewArea } from "./components";
 
 const { Title } = Typography;

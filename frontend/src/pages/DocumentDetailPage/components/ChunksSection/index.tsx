@@ -1,7 +1,7 @@
 import { Empty, List, Pagination, Skeleton, Space, Statistic, Tag, Typography } from "antd";
 
 import type { DocumentChunkRead, DocumentRead } from "@/client/types.gen";
-import { CHUNK_PAGE_SIZE } from "@/constant/docoment";
+import { CHUNK_PAGE_SIZE } from "@/constant/document";
 
 const { Text, Paragraph } = Typography;
 

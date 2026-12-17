@@ -11,7 +11,7 @@ logger = get_logger(__name__)
 
 
 class FileService:
-    def __init__(self, cos: CosClient) -> None:
+    def __init__(self, cos: CosClient | None = None) -> None:
         self._cos = cos or get_cos_client()  # 支持注入，默认取单例
 
     @property
@@ -47,7 +47,7 @@ class FileService:
         所以这里选择 “尽力而为”：删不掉就算了，留个孤儿对象，靠日志和后续清理任务兜。
         """
         try:
-            await self._cos.delete_(object_key)
+            await self._cos.delete_object(object_key)
         except (CosClientError, CosServiceError) as exc:
             logger.warning("cos delete failed: key=%s, err=%s", object_key, exc)
 

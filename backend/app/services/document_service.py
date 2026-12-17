@@ -56,7 +56,7 @@ def _resolve_mime_and_suffix(file: UploadFile) -> tuple[str, str]:
 # 删除接口的状态白名单
 # 删除允许的状态：终态 + uploading（uploading 时后台任务还没真正写 chunks）
 # parsing / indexing 状态时不允许删除，因为这时候 BackgroundTasks 正在写 chunks，避免跟删除竞争冲突。
-_DELETE_STATUSES = frozenset(
+_DELETABLE_STATUSES = frozenset(
     {DocumentStatus.READY, DocumentStatus.FAILED, DocumentStatus.UPLOADING}
 )
 
@@ -142,7 +142,7 @@ class DocumentService:
         if doc is None:
             raise NotFoundError("文档不存在")
 
-        if doc.status not in _DELETE_STATUSES:
+        if doc.status not in _DELETABLE_STATUSES:
             raise ValidationError("文档处理中，请等待完成或失败后再删除")
 
         object_key = doc.cos_object_key

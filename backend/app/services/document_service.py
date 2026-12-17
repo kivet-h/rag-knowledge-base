@@ -72,7 +72,7 @@ class DocumentService:
         self.chunk_repo = DocumentChunkRepository(session)
         self.file_service = file_service or get_file_service()
 
-    async def update(
+    async def upload(
         self, file: UploadFile, background_tasks: BackgroundTasks
     ) -> Document:
         """将文件上传至服务器"""

@@ -238,6 +238,7 @@ const DocumentsPage = () => {
                     pageSize,
                     total: listQuery.data?.total ?? 0,
                     showSizeChanger: true,
+                    showTotal: () => `共 ${listQuery.data?.total ?? 0} 条`,
                     onChange: (nextPage, nextSize) => {
                         setPage(nextPage);
                         setPageSize(nextSize);

@@ -27,7 +27,7 @@ class FileService:
         # 用 file_hash 作为 key 天然幂等：同文件多次上传命中同一 object
         # suffix 保留原扩展名，方便在 COS 控制台直接点开预览
         # 用 `@staticmethod` 是因为它不依赖实例状态 ——`self._cos`、`self.bucket` 一个都没用到。这带来的实际好处是：哪怕 COS 还没初始化，也能单独测这个方法。
-        return f"document/{file_hash}/{suffix}"
+        return f"document/{file_hash}{suffix}"
 
     async def upload(
         self, *, content: bytes, file_hash: str, suffix: str, mime_type: str

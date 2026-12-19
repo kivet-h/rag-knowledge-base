@@ -43,7 +43,7 @@ async def ingest_document(document_id: UUID) -> None:
 
         # 将解析出来的 markdown 文档切分成 chunk
         await _set_status(document_id, DocumentStatus.INDEXING)
-        chunks = await splitter.split(documents)
+        chunks = splitter.split(documents)
         if not chunks:
             raise ValueError("切分后没有任何 chunk，请检查文档内容")
 

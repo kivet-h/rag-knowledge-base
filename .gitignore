@@ -2,6 +2,8 @@
 .cursor/
 AGENTS.md.local
 
+.claude
+
 # ===== 环境变量与密钥 =====
 .env
 .env.*

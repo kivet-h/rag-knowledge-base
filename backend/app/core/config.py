@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     embedding_dim: int = 1024
     embedding_batch_size: int = 10
 
+    # ===== chat 相关配置 =====
+    chat_api_key: str = ""
+    chat_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"  # 默认与 embedding 同 base_url
+    chat_model: str = "qwen-plus"
+
     # ===== 文档上传与切分 =====
     upload_max_size_mb: int = 50
     chunk_size: int = 600

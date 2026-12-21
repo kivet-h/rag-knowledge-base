@@ -32,7 +32,7 @@ _SYSTEM_PROMPT = """你是企业知识库助手，必须严格遵守以下规则
     {context}
 """
 
-RAG_ANSWER_PROMPT = ChatPromptTemplate.format_messages(
+RAG_ANSWER_PROMPT = ChatPromptTemplate.from_messages(
     [
         ("system", _SYSTEM_PROMPT),
         MessagesPlaceholder("chat_history", optional=True),
@@ -78,13 +78,13 @@ def build_answer_messages(
     """组装最终送给 LLM 的 message 列表"""
     prompt_value = RAG_ANSWER_PROMPT.invoke(
         {
-            "content": format_context(chunks),
+            "context": format_context(chunks),
             "question": question,
             "chat_history": history_to_messages(history),
         }
     )
 
-    return list(prompt_value.to_message())
+    return list(prompt_value.to_messages())
 
 
 # 检索失败时的固定拒答文案，集中管理便于后续章节统一调整

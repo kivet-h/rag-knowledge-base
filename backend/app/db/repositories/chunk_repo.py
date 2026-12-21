@@ -1,10 +1,11 @@
 """功能函数（插入、删除、获取 chunk）"""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
 from app.db.models import DocumentChunk
-from sqlalchemy import Sequence, delete, func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 

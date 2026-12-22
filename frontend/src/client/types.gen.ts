@@ -64,6 +64,16 @@ export type CitationRead = {
 };
 
 /**
+ * ConversationCreate
+ */
+export type ConversationCreate = {
+    /**
+     * Title
+     */
+    title?: string;
+};
+
+/**
  * ConversationDetail
  *
  * 会话详情：会话本身 + 历史消息（含引用）。
@@ -679,7 +689,7 @@ export type GetDocumentChunkResponses = {
 export type GetDocumentChunkResponse = GetDocumentChunkResponses[keyof GetDocumentChunkResponses];
 
 export type CreateConversationData = {
-    body: ConversationRead;
+    body: ConversationCreate;
     path?: never;
     query?: never;
     url: '/api/conversations';

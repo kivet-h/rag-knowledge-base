@@ -12,8 +12,7 @@ const menuItems = [
     {
         key: "/chat",
         icon: <MessageOutlined />,
-        label: "知识问答",
-        disabled: true,
+        label: <Link to="/chat">知识问答</Link>,
     },
 ];
 
@@ -45,9 +44,7 @@ const BasicLayout = () => {
                 <Menu theme="dark" mode="inline" selectedKeys={[selectedKey]} items={menuItems} />
             </Sider>
             <Layout>
-                <Header style={{ background: "#fff", paddingLeft: 24, fontSize: 16 }}>
-                    企业级 RAG 知识库
-                </Header>
+                <Header style={{ background: "#fff", paddingLeft: 24, fontSize: 16 }}>企业级 RAG 知识库</Header>
                 <Content style={{ margin: 24 }}>
                     <Outlet />
                 </Content>

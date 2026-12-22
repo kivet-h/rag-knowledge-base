@@ -3,6 +3,7 @@ from uuid import UUID
 
 from app.api.schemas.chat import (
     ChatRequest,
+    ConversationCreate,
     ConversationDetail,
     ConversationRead,
     MessageRead,
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/conversations", tags=["chat"])
     operation_id="createConversation",
 )
 async def create_conversation(
-    payload: ConversationRead, session: DbSession
+    payload: ConversationCreate, session: DbSession
 ) -> ConversationRead:
     service = ChatService(session)
     conversation = await service.create_conversation(title=payload.title)

@@ -1,4 +1,4 @@
-from app.core.config import Settings
+from app.core.config import settings
 from app.db.repositories.conversation_repo import ConversationRepository
 from app.workflows.rag_state import RAGState
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +12,7 @@ async def load_context(state: RAGState, session: AsyncSession) -> RAGState:
     repo = ConversationRepository(session)
 
     history = await repo.recent_messages(
-        conversation_id, limit=Settings.chat_history_window * 2
+        conversation_id, limit=settings.chat_history_window * 2
     )
 
     return {"chat_history": history}

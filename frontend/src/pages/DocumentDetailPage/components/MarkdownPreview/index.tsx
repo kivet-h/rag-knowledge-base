@@ -1,6 +1,8 @@
 import ReactMarkdown from "react-markdown";
 import { useState, useEffect } from "react";
 import { Alert, Skeleton } from "antd";
+import remarkGfm from "remark-gfm";
+import { gfmComponents } from "@/components";
 
 /**
  * 预览 Markdown 文件
@@ -34,7 +36,9 @@ const MarkdownPreview = ({ url }: { url: string }) => {
 
     return (
         <div style={{ padding: 16, maxHeight: 600, overflow: "auto" }}>
-            <ReactMarkdown>{content}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={gfmComponents}>
+                {content}
+            </ReactMarkdown>
         </div>
     );
 };

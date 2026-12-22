@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     chat_api_key: str = ""
     chat_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"  # 默认与 embedding 同 base_url
     chat_model: str = "qwen-plus"
+    chat_history_window: int = 5
+    retrieval_top_k: int = 5
+    retrieval_min_score: float = 0.6
 
     # ===== 文档上传与切分 =====
     upload_max_size_mb: int = 50

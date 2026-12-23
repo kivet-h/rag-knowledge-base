@@ -8,8 +8,13 @@ from app.db.repositories.citation_repo import AnswerCitationRepository
 from app.db.repositories.conversation_repo import ConversationRepository
 from app.db.session import AsyncSessionLocal
 from app.retrieval.vector_retriever import RetrievedChunk
-from app.workflows.nodes import load_context, normalize_query, retrieve
-from app.workflows.nodes.generate import stream_generate
+from app.workflows.nodes import (
+    load_context,
+    normalize_query,
+    retrieve,
+    route_query,
+    stream_generate,
+)
 from app.workflows.rag_state import RAGState
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,6 +35,16 @@ def _serialize_citation(chunk: RetrievedChunk, ordinal: int) -> dict:
         "section_path": chunk.section_path,
         "score": round(chunk.score, 4),
         "quote": chunk.content,
+    }
+
+
+def _build_query_route_payload(state: RAGState) -> dict:
+    return {
+        "route": state.get("route", "original"),
+        "query": state.get("query", ""),
+        "rewritten_query": state.get("rewritten_query"),
+        "hyde_answer": state.get("hyde_answer"),
+        "multi_queries": state.get("multi_queries"),
     }
 
 
@@ -87,9 +102,10 @@ class ChatService:
                     "question": question,
                 }
 
-                # 1. 加载上下文（仅历史消息，本轮 user 此刻尚未入库）+ 改写查询
+                # 1. 加载上下文（仅历史消息，本轮 user 此刻尚未入库）+ 改写查询 + 路由
                 state.update(await load_context(state, session))
                 state.update(await normalize_query(state))
+                state.update(await route_query(state))
 
                 # 2. user 消息落库
                 await self._persist_user_message(state, session)
@@ -99,7 +115,13 @@ class ChatService:
                     "data": {"user_message_id": state.get("user_message_id", "")},
                 }
 
-                # 3. retrieve（含拒答判定）→ 先把引用发给前端，让参考资料面板立刻可见
+                # 3. 把 query 路由结果推给前端调试面板（始终发送，前端按 route 选择渲染）
+                yield {
+                    "event": "query_route",
+                    "data": _build_query_route_payload(state),
+                }
+
+                # 4. retrieve（含拒答判定）→ 先把引用发给前端，让参考资料面板立刻可见
                 state.update(await retrieve(state, session))
 
                 citations_payload = [
@@ -108,7 +130,7 @@ class ChatService:
                 ]
                 yield {"event": "citations", "data": {"citations": citations_payload}}
 
-                # 4. 生成：拒答直接走拒答文案；否则逐 token 流式
+                # 5. 生成：拒答直接走拒答文案；否则逐 token 流式
                 if state.get("refused"):
                     yield {"event": "token", "data": {"delta": state.get("answer")}}
                 else:
@@ -118,7 +140,7 @@ class ChatService:
                         yield {"event": "token", "data": {"delta": delta}}
                     state["answer"] = "".join(answer_parts)
 
-                # 5. assistant 消息 + citations 同事务落库（保证两者原子）
+                # 6. assistant 消息 + citations 同事务落库（保证两者原子）
                 await self._persist_assistant_message(state, session)
             except Exception as exc:
                 logger.exception(
@@ -171,7 +193,10 @@ class ChatService:
         assistant_msg = conv_repo.make_assistant_message(
             conversation_id,
             content=state.get("answer", ""),
-            extra_metadata={"refused": bool(refused)},
+            extra_metadata={
+                "refused": bool(refused),
+                "query_route": _build_query_route_payload(state),
+            },
         )
         await conv_repo.add_messages([assistant_msg])
 

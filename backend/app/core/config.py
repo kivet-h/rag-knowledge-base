@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     chunk_size: int = 600
     chunk_overlap: int = 60
 
+    # ===== Query 优化 =====
+    # 关掉后 route_query 节点强制走 original，方便对比有/无路由的效果
+    query_route_enabled: bool = True
+    # Multi-Query 策略生成的子查询数量，过大会增加 embedding 成本
+    multi_query_count: int = 3
+
     # cos_configured 属性是用来做配置检测的，COS 三个关键字段有一个为空就返回 False，可以用它判断健康检查时是否要跳过 COS 检测。
     @property
     def cos_configured(self) -> bool:

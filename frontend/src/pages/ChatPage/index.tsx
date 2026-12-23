@@ -101,6 +101,7 @@ const ChatPage = () => {
         };
     }, []);
 
+    /** 新建对话 */
     const handleNewConversation = () => {
         abortRef.current?.abort();
         createMutation.mutate();

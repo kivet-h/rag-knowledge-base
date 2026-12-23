@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def load_context(state: RAGState, session: AsyncSession) -> RAGState:
+    """获取会话历史消息，用于上下文加载"""
     conversation_id = state.get("conversation_id")
     if conversation_id is None:
         raise ValueError("RAGState 缺少 conversation_id")

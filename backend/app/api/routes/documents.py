@@ -72,7 +72,7 @@ async def get_document(document_id: UUID, session: DbSession) -> DocumentRead:
 
 
 @router.delete("/{document_id}", status_code=204, operation_id="deleteDocument")
-async def delete_document(document_id: UUID, session: DbSession) -> None:
+async def delete_document(document_id: UUID, session: DbSession) -> Response:
     """根据 document_id 删除文档信息"""
     service = DocumentService(session)
     await service.delete(document_id)

@@ -31,9 +31,8 @@ async def _unhandled_exception_handler(
 # - 抛出 `AppException` 及其子类 → 走 `_app_exception_handler`
 # - 其它所有没被捕获的异常（数据库报错、空指针等）→ 走兜底 `_unhandled_exception_handler`
 def register_error_handlers(app: FastAPI) -> None:
-    app.add_exception_handler(
-        AppException, _app_exception_handler
-    )  # AppException及其子类走业务处理器，返回对应的 HTTP 状态码和业务错误码，
-    app.add_exception_handler(
-        Exception, _unhandled_exception_handler
-    )  # 而其他未预期的异常走兜底处理器，记录完整堆栈并给前端返回通用的服务内部错误。
+    # AppException及其子类走业务处理器，返回对应的 HTTP 状态码和业务错误码，
+    app.add_exception_handler(AppException, _app_exception_handler)  # type: ignore[arg-type]
+
+    # 而其他未预期的异常走兜底处理器，记录完整堆栈并给前端返回通用的服务内部错误。
+    app.add_exception_handler(Exception, _unhandled_exception_handler)

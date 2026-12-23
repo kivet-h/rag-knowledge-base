@@ -22,11 +22,13 @@ class HealthStatus(BaseModel):
     detail: str | None = None
 
 
+# 返回 ok 即代表后端进程正常
 @router.get("", response_model=HealthStatus, operation_id="healthApp")
 async def health() -> HealthStatus:
     return HealthStatus(status="ok")
 
 
+# 执行一个最简单的语句 SELECT 1 验证数据库连通性
 @router.get("/db", response_model=HealthStatus, operation_id="healthDb")
 async def health_db(session: DbSession) -> HealthStatus:
     try:

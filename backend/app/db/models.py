@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 
+# 继承 str, Enum 是个常见的写法，这样的枚举既能用 DocumentStatus.READY 取值，也能直接和字符串比较、序列化成 JSON 时输出 "ready"。
 class DocumentStatus(str, Enum):
     """文档生命周期状态。
 

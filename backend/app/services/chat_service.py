@@ -88,7 +88,7 @@ class ChatService:
     ) -> AsyncIterable[dict]:
         """逐事件 yield SSE 载荷。
         事件协议（与前端约定）：
-            message_start → citations → token... → message_end
+            message_start → query_route → citations → token... → message_end
         任何阶段出错则改 yield error 并提前结束。
         """
 
@@ -142,6 +142,15 @@ class ChatService:
 
                 # 6. assistant 消息 + citations 同事务落库（保证两者原子）
                 await self._persist_assistant_message(state, session)
+
+                # 7. 落库成功后通知前端流正常结束，携带正式 message_id 和是否拒答
+                yield {
+                    "event": "message_end",
+                    "data": {
+                        "message_id": str(state.get("assistant_message_id", "")),
+                        "refused": bool(state.get("refused")),
+                    },
+                }
             except Exception as exc:
                 logger.exception(
                     "chat stream failed: conversation_id=%s", conversation_id

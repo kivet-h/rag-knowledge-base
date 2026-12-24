@@ -15,8 +15,6 @@ logger = get_logger(__name__)
 
 _VALID_ROUTES: tuple[str, ...] = get_args(QueryRoute)
 
-print(QueryRoute, _VALID_ROUTES)
-
 
 @dataclass(frozen=True)
 class QueryRouteResult:

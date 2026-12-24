@@ -122,7 +122,7 @@ export const getConversation = <ThrowOnError extends boolean = false>(options: O
  * Stream Chat
  *
  * SSE 流式问答。
- * 事件协议：message_start → citations → token...(多次) → message_end；
+ * 事件协议：message_start → query_route → citations → token...(多次) → message_end；
  * 任何阶段出错改 yield error。前端用 @microsoft/fetch-event-source 接。
  */
 export const streamChat = <ThrowOnError extends boolean = false>(options: Options<StreamChatData, ThrowOnError, unknown>): Promise<ServerSentEventsResult<StreamChatResponses>> => (options.client ?? client).sse.post<StreamChatResponses, StreamChatErrors, ThrowOnError>({

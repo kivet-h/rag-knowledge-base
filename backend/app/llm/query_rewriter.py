@@ -74,7 +74,7 @@ class QueryRewriter:
                 if not rewritten:
                     return QueryRouteResult(route="original", query=question)
                 return QueryRouteResult(
-                    route="rewrite", query=question, rewritten_query=rewritten
+                    route="rewrite", query=rewritten, rewritten_query=rewritten
                 )
             if route == "hyde":
                 hyde_answer = await self.hyde(question)
@@ -82,7 +82,7 @@ class QueryRewriter:
                 if not hyde_answer:
                     return QueryRouteResult(route="original", query=question)
                 return QueryRouteResult(
-                    route="hyde", query=question, hyde_answer=hyde_answer
+                    route="hyde", query=hyde_answer, hyde_answer=hyde_answer
                 )
             if route == "multi_query":
                 queries = await self.multi_query(question, multi_query_count)

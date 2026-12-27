@@ -9,13 +9,7 @@ from app.db.repositories.conversation_repo import ConversationRepository
 from app.db.session import AsyncSessionLocal
 from app.retrieval.vector_retriever import RetrievedChunk
 from app.workflows.graph import get_rag_graph
-from app.workflows.nodes import (
-    load_context,
-    normalize_query,
-    retrieve,
-    route_query,
-    stream_generate,
-)
+from app.workflows.nodes import load_context, stream_generate
 from app.workflows.rag_state import RAGState
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -146,7 +140,7 @@ class ChatService:
                 }
                 yield {
                     "event": "agent_steps",
-                    "data": _serialize_agent_steps(state),
+                    "data": {"steps": _serialize_agent_steps(state)},
                 }
 
                 # 5. 拒答路径下不下发 citations，retrieved_chunks 可能还残留 agent 循环
@@ -266,7 +260,7 @@ class ChatService:
 
 
 def _serialize_agent_steps(state: RAGState) -> list[dict]:
-    """SSE / metadata 共用的 agent_steps 载荷格式。
+    """agent_steps 的序列化结果，供 SSE（包在 {"steps": ...} 中）与 metadata（直接存数组）共用。
 
     state 内字段全部用原生 Python 类型，直接 JSON 序列化即可；这里做一层显式拷贝
     避免后续节点继续追加时影响已发出的事件 / 已持久化的 metadata。

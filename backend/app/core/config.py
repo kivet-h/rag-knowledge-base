@@ -58,8 +58,14 @@ class Settings(BaseSettings):
     # 每路（向量 / 关键词）召回数量；设计文档建议候选 20-50
     # 取 20 兼顾召回率与 RRF 融合开销
     retrieval_recall_top_k: int = 20
-    # RRF 平滑常数，业界一般用 60；越小越偏向高排名条目
+    # RRF 平滑常数，业界一般用 60；越大排名差异越平缓；k 越小越突出第一名
     rrf_k: int = 60
+
+    # ===== Agentic RAG =====
+    # 关掉后图退化为单轮检索，作为单轮 vs agent 循环的对比开关
+    agent_loop_enabled: bool = True
+    # 最大检索轮次（含首轮）。LLM 决策最多触发 max_rounds-1 次再检索，避免循环调用
+    agent_max_rounds: int = 3
 
     # cos_configured 属性是用来做配置检测的，COS 三个关键字段有一个为空就返回 False，可以用它判断健康检查时是否要跳过 COS 检测。
     @property

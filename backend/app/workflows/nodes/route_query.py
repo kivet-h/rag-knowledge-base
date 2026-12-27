@@ -4,6 +4,14 @@ from app.workflows.rag_state import RAGState
 
 
 async def route_query(state: RAGState) -> RAGState:
+    """query优化路由（"original", "rewrite", "hyde", "multi_query"）
+
+    这个节点，会更新 state 的以下字段：
+    - route："original", "rewrite", "hyde", "multi_query"
+    - rewritten_query：route == "rewrite"
+    - hyde_answer：route == "hyde"
+    - multi_queries：route == "multi_query"
+    """
     if not settings.query_route_enabled:
         return {"route": "original"}
 

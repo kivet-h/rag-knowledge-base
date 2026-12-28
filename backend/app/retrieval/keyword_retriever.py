@@ -1,18 +1,18 @@
-"""关键词检索器：query → tsquery → ts_rank Top-K。
-
-接口与 VectorRetriever 对齐（都暴露 `search(query, top_k)`），
-便于 HybridRetriever 把两路当成对称输入做 RRF 融合。
-
-适用场景：制度名 / 接口名 / 产品型号 / 编号 / 专有名词等需要精确匹配的查询，
-向量检索在这些场景下经常被同义近邻干扰。
-"""
-
 from app.db.repositories.chunk_repo import DocumentChunkRepository
 from app.retrieval.vector_retriever import RetrievedChunk
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class KeywordRetriever:
+    """关键词检索器：query → tsquery → ts_rank Top-K。
+
+    接口与 VectorRetriever 对齐（都暴露 `search(query, top_k)`），
+    便于 HybridRetriever 把两路当成对称输入做 RRF 融合。
+
+    适用场景：制度名 / 接口名 / 产品型号 / 编号 / 专有名词等需要精确匹配的查询，
+    向量检索在这些场景下经常被同义近邻干扰。
+    """
+
     def __init__(self, session: AsyncSession) -> None:
         self.chunk_repo = DocumentChunkRepository(session)
 

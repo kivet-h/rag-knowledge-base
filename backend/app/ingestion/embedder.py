@@ -1,5 +1,3 @@
-"""向量化"""
-
 from app.core.config import settings
 from app.core.exceptions import ConfigurationError
 from langchain_core.embeddings import Embeddings
@@ -10,6 +8,8 @@ _embeddings: Embeddings | None = None
 
 
 def get_embeddings() -> Embeddings:
+    """向量化"""
+
     global _embeddings
     if _embeddings is not None:
         return _embeddings

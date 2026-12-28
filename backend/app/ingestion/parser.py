@@ -47,7 +47,25 @@ def _convert_async(fileName: str, content: bytes) -> str:
 
 
 async def parse(fileName: str, content: bytes) -> list[Document]:
-    """解析并转成 LangChain Document 列表"""
+    """使用Docling解析文件：
+    FileService.download(object_key) → bytes
+            ↓
+    parser：bytes → Markdown 字符串
+
+    注意：
+    解析并转成的是 LangChain 的 Document 列表
+    数据结构类似：
+    Document(
+        page_content="# 员工手册
+        ## 第一章 总则
+        ...整篇转换后的 Markdown 文本...", # Docling 的 export_to_markdown() 输出的【整个文档】完整 Markdown 字符串（标题、正文、表格都会转成 Markdown）
+        metadata={
+            "source": "员工手册.pdf",   # 目前只有 source，即传入的原始文件名 fileName
+        },
+        type="Document",              # LangChain 模型自带的固定字段
+        id=None,                      # 默认 None，这里没有赋值
+    )
+    """
 
     try:
         markdown = await asyncio.to_thread(_convert_async, fileName, content)

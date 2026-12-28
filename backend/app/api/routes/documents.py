@@ -1,4 +1,18 @@
-"""主操作（上传/列表/详情/删除/重试）相关的几个接口"""
+"""文档API路由
+
+API列表：
+- 文档操作：
+    - post /documents：将文件上传至 COS 服务器
+    - get /documents：获取文档列表
+    - get /documents/{document_id}：根据 document_id 获取文档信息
+    - delete /documents/{document_id}：根据 document_id 删除文档信息
+    - post /documents/{document_id}/retry：重新触发 ingest
+- 文件下载和预览:
+    - get /documents/{document_id}/file：返回文档原始字节
+- chunk操作：
+    - get /documents/{document_id}/chunks：获取某个文档的所有 chunk 列表
+    - get /documents/{document_id}/chunks/{chunk_id}：获取指定文档下某一条 chunk
+"""
 
 from typing import Annotated
 from urllib.parse import quote

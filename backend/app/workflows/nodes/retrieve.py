@@ -8,7 +8,16 @@ from app.workflows.rag_state import RAGState
 async def retrieve(
     state: RAGState,
 ) -> RAGState:
-    """检索节点"""
+    """检索节点：向量和关键字两路并发召回 + RRF 融合 + 取 final Top-K。
+
+    特殊处理：
+    如果是multi_query路由，先把所有子查询结果按 chunk_id 去重（同一 chunk 保留 rrf_score 最高的那条），再降序取前 final_top_k
+
+    会更新 state 以下字段：
+    - retrieved_chunks：检索回来得到的，按rrf_score排序，分数最高的前final_top_k个chunks list
+    - refused：是否拒答
+    - answer: 拒答时，answer设置成拒答的回答文案
+    """
     retrieve = HybridRetriever()
     recall_top_k = settings.retrieval_recall_top_k
     final_top_k = settings.retrieval_top_k

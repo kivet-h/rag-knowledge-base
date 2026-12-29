@@ -23,7 +23,8 @@ logger = get_logger(__name__)
 
 
 class HybridRetriever:
-    """两路独立 session 并发召回。
+    """向量+关键字混合检索：两路独立 session 并发召回。
+
     刻意不接收外部 session：
     - SQLAlchemy AsyncSession 不支持并发执行，两路 gather 共用一个 session 会
       把底层 asyncpg 连接搞成 InFailedSQLTransactionError，污染调用方事务
@@ -35,6 +36,9 @@ class HybridRetriever:
     ) -> list[RetrievedChunk]:
         """两路并发召回 + RRF 融合 + 取 final Top-K。
         任一路异常都退化为另一路结果，避免一处抖动阻断整个问答。
+
+        返回：
+        向量检索+关键字检索，进行RRF融合，取前final_top_k返回
         """
         vector_hits, keyword_hits = await asyncio.gather(
             self._safe_search(VectorRetriever, query, recall_top_k, "vector"),
@@ -89,6 +93,7 @@ def rrf_fuse(
 
 
 def _with_vector(hit: RetrievedChunk, rank: int, k: int) -> RetrievedChunk:
+    """向量算rrf"""
     rrf_score = 1.0 / (k + rank)
 
     return RetrievedChunk(
@@ -107,6 +112,7 @@ def _with_vector(hit: RetrievedChunk, rank: int, k: int) -> RetrievedChunk:
 
 
 def _with_keyword(hit: RetrievedChunk, rank: int, k: int) -> RetrievedChunk:
+    """关键字算rrf"""
     rrf_score = 1.0 / (k + rank)
 
     return RetrievedChunk(
@@ -127,7 +133,8 @@ def _with_keyword(hit: RetrievedChunk, rank: int, k: int) -> RetrievedChunk:
 def _merge_keyword_into(
     existing: RetrievedChunk, keyword_hit: RetrievedChunk, rank: int, k: int
 ) -> RetrievedChunk:
-    """existing 是已经只带 vector 信息的条目；把 keyword 路的 rank/score 叠加上来。"""
+    """向量+关键字rrf：
+    existing 是已经只带 vector 信息的条目；把 keyword 路的 rank/score 叠加上来。"""
     new_rrf = (existing.rrf_score or 0.0) + 1.0 / (k + rank)
     return RetrievedChunk(
         chunk_id=existing.chunk_id,

@@ -6,25 +6,30 @@ from app.workflows.rag_state import QueryRoute, RAGState
 
 
 async def plan_retrieval(state: RAGState) -> RAGState:
-    """负责决策
+    """负责决策，是直接结束还是继续重新查
 
     - 第一轮：不调用LLM
     - 后续轮：
         - 通过get_agent_planner问一次LLM，后续该怎么做（"proceed", "rewrite_query", "switch_route", "refuse"）
         - 分别处理不同场景，修改state值
 
-    这个节点，会更新 state 的以下字段：
+    会更新 state 以下字段：
     - 第一轮：
-        - agent_steps
-        - query
+        - agent_steps：到此节点之前，已经通过 route_query 决策好了路由，这里向 agent_steps 中添加决策这一步记录
+
+    后续轮：
+        - agent_steps：此时append存入agent_step的数据只有："round"、"action"、"reason"、"route"、"query"
         - route
+        - query
         - rewritten_query
         - hyde_answer
         - multi_queries
+
+        如果LLM决策结论是拒答时，修改refused状态，同时answer设置成拒答的回答文案：
         - refused
         - answer
     """
-    steps = list(state.get("agent_steps", []))  # 为啥还要list一下? 复制一份
+    steps = list(state.get("agent_steps", []))  # 为啥还要list一下? 目的：复制一份
     current_route: QueryRoute = state.get("route", "original")
     current_query = state.get("query") or state["question"]
 
@@ -41,6 +46,7 @@ async def plan_retrieval(state: RAGState) -> RAGState:
         )
         return {"agent_steps": steps}
 
+    # 后续轮：
     decision = await get_agent_planner().plan(
         question=state.get("question", ""),
         current_route=current_route,
@@ -53,8 +59,9 @@ async def plan_retrieval(state: RAGState) -> RAGState:
     new_query = current_query
 
     if decision.action == "rewrite_query" and decision.new_query:
-        # 改 query 同时把 route 强制重置为 original：上一轮可能是 multi_query，
-        # 残留的 multi_queries 会让 retrieve 忽略本轮新 query，必须清干净
+        # action == "rewrite_query"，相当于走的还是original路由，LLM决策只是把query字段上的原问题文案改成了新的文案而已
+        # 改 query 同时把 route 强制重置为 original，并把上一轮可能残留的 rewritten_query / hyde_answer / multi_queries 置为 None
+        # 清空它们的主要作用是避免旧路由数据残留到 query_route SSE 载荷/落库 metadata 中
         new_query = decision.new_query
         new_route = "original"
         update["query"] = new_query

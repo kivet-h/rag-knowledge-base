@@ -60,7 +60,52 @@ def format_context(chunks: list[RetrievedChunk]) -> str:
 
 
 def history_to_messages(history: list[Message]) -> list[BaseMessage]:
-    """把数据库 Message 转成 langchain BaseMessage，用于塞进 prompt。"""
+    """把数据库 Message 转成 langchain BaseMessage，用于塞进 prompt。
+
+    参数history的数据格式类型：假设会话里已有两轮对话，返回的 history 大致如下
+    history = [
+        Message( # Message类型是app.db.models.Message
+            id=UUID("6f1c...a1"),
+            conversation_id=UUID("3b9e...f0"),
+            role="user",                       # 实际是 MessageRole.USER（str 枚举）
+            content="差旅住宿标准是多少？",
+            extra_metadata={},
+            created_at=datetime(2026, 12, 28, 10, 0, 1, tzinfo=timezone.utc),
+        ),
+        Message(
+            id=UUID("9a2d...b7"),
+            conversation_id=UUID("3b9e...f0"),
+            role="assistant",                  # MessageRole.ASSISTANT
+            content="一线城市住宿标准为每晚不超过 600 元 [1]。",
+            extra_metadata={},                 # 数据库列名是 metadata，Python 属性名是 extra_metadata
+            created_at=datetime(2026, 12, 28, 10, 0, 4, tzinfo=timezone.utc),
+        ),
+        Message(
+            id=UUID("c4e8...d3"),
+            conversation_id=UUID("3b9e...f0"),
+            role="user",
+            content="那餐补呢？",
+            extra_metadata={},
+            created_at=datetime(2026, 12, 28, 10, 1, 10, tzinfo=timezone.utc),
+        ),
+        Message(
+            id=UUID("e7b0...92"),
+            conversation_id=UUID("3b9e...f0"),
+            role="assistant",
+            content="餐补每日 100 元 [1]。",
+            extra_metadata={},
+            created_at=datetime(2026, 12, 28, 10, 1, 13, tzinfo=timezone.utc),
+        ),
+    ]
+
+    转换后返回数据格式大致如下：
+    [
+        HumanMessage(content="差旅住宿标准是多少？"),
+        AIMessage(content="一线城市住宿标准为每晚不超过 600 元 [1]。"),
+        HumanMessage(content="那餐补呢？"),
+        AIMessage(content="餐补每日 100 元 [1]。"),
+    ]
+    """
     messages: list[BaseMessage] = []
     for msg in history:
         if msg.role == MessageRole.USER:
@@ -75,7 +120,11 @@ def history_to_messages(history: list[Message]) -> list[BaseMessage]:
 def build_answer_messages(
     question: str, chunks: list[RetrievedChunk], history: list[Message]
 ) -> list[BaseMessage]:
-    """组装最终送给 LLM 的 message 列表"""
+    """组装最终送给 LLM 的 message 列表
+
+    返回数据示例：
+    [SystemMessage(系统提示+参考资料), HumanMessage/AIMessage...(历史), HumanMessage(question)]
+    """
     prompt_value = RAG_ANSWER_PROMPT.invoke(
         {
             "context": format_context(chunks),
@@ -153,6 +202,36 @@ def build_route_messages(question: str) -> list[BaseMessage]:
 
 
 def build_rewrite_messages(question: str) -> list[BaseMessage]:
+    """
+    QUERY_REWRITE_PROMPT 数据结构：
+    ChatPromptTemplate(
+        messages = [
+            SystemMessagePromptTemplate(prompt=PromptTemplate(template="你是一个查询改写助手...")),
+            HumanMessagePromptTemplate(prompt=PromptTemplate(template="{question}")),
+        ]
+        input_variables = ['question']
+    )
+
+    QUERY_REWRITE_PROMPT.invoke({"question": question}) 数据结构：
+    ChatPromptValue(
+        messages=[
+            SystemMessage(content="你是一个查询改写助手。把用户问题改写成一个独立完整..."),
+            HumanMessage(content="它是什么"),
+        ]
+    )
+
+    QUERY_REWRITE_PROMPT.invoke({"question": question}).to_messages() 数据结构：
+    [
+        SystemMessage(
+            content="你是一个查询改写助手。把用户问题改写成一个独立完整的检索查询：...",
+            additional_kwargs={},
+        ),
+        HumanMessage(
+            content="它和去年的标准相比有什么变化？",
+            additional_kwargs={},
+        ),
+    ]
+    """
     return list(QUERY_REWRITE_PROMPT.invoke({"question": question}).to_messages())
 
 

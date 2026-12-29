@@ -26,7 +26,16 @@ class AgentDecision:
 
 
 class AgentPlanner:
-    """LLM 决策的薄封装。"""
+    """LLM 决策的薄封装。
+
+    返回数据结构：
+    AgentDecision(
+        action="switch_route",
+        reason="已尝试 HyDE 但召回仍偏低",
+        new_query=None,
+        new_route="multi_query",
+    )
+    """
 
     async def plan(
         self,
@@ -35,7 +44,49 @@ class AgentPlanner:
         current_query: str,
         previous_steps: list[dict],
     ) -> AgentDecision:
+        """
+        假定previous_steps，即state.agent_steps的数据是：
+        previous_steps = [
+            {
+                "round": 1,
+                "action": "initial",
+                "reason": "首轮检索沿用 route_query 决策",
+                "route": "hyde",   # state["route"]
+                "query": "差旅住宿标准是员工因公出差期间住宿费用的报销限额。一线城市每晚不超过600元。",
+                # 前面几个字段是在 plan_retrieval 中第 1 轮写入的↑↑↑
+
+                # 后三个字段是在 observe_context 回填的↓↓↓
+                "retrieved_count": 5,       # len(state["retrieved_chunks"])
+                "top_score": 0.4123,        # round(chunks[0].vector_score, 4)
+                "sufficient": False,        # top_score >= settings.retrieval_min_score
+            }
+        ]
+        """
+        """
+        history = (
+            "- round 1: action=initial, route=hyde, "
+            "query='差旅住宿标准是员工因公出差期间住宿费用的报销限额。一线城市每晚不超过600元。', "
+            "retrieved_count=5, top_score=0.4123, sufficient=False"
+        )
+        """
         history = _format_history(previous_steps)
+
+        """
+        messages = [
+            SystemMessage(
+                content=(
+                    "你是 RAG 系统的检索决策器。系统会基于检索到的片段回答用户问题，\n"
+                    ...
+                )
+            ),
+            HumanMessage(
+                content=(
+                    "用户原始问题：差旅住宿能报多少？\n\n"
+                    ...
+                )
+            ),
+        ]
+        """
         messages = build_agent_plan_messages(
             question=question,
             current_query=current_query,
@@ -43,7 +94,19 @@ class AgentPlanner:
             history=history,
         )
         try:
+            """
+            response = AIMessage(
+                content='{"action": "switch_route", "reason": "已尝试 HyDE 但召回仍偏低", "new_query": null, "new_route": "multi_query"}',
+                additional_kwargs={}, # ChatOpenAI 聚合/生成消息时的附加字段
+                response_metadata={"finish_reason": "stop", "model_name": "...", "token_usage": {...}},
+                usage_metadata={"input_tokens": ..., "output_tokens": ..., "total_tokens": ...},
+                id="chatcmpl-...",
+            )
+            """
             response = await get_chat_model().ainvoke(messages)
+            """
+            raw = '{"action": "switch_route", "reason": "已尝试 HyDE 但召回仍偏低", "new_query": null, "new_route": "multi_query"}'
+            """
             raw = _extract_text(response.content).strip()
             return _parse_decision(raw)
         except Exception:
@@ -86,7 +149,13 @@ def _extract_text(content: str | list[str | dict]) -> str:
 
 
 def _parse_decision(raw: str) -> AgentDecision:
-    """解析 LLM JSON 输出。任何字段非法 → 降级 proceed。"""
+    """解析 LLM JSON 输出。任何字段非法 → 降级 proceed。
+
+    传入raw参数示例值（LLM 返回的）：
+    raw = '{"action": "switch_route", "reason": "已尝试 HyDE 但召回仍偏低", "new_query": null, "new_route": "multi_query"}'
+    也有可能是：
+    raw = ```json\n{"action": "switch_route", "reason": "已尝试 HyDE 但召回仍偏低", "new_query": null, "new_route": "multi_query"}\n```
+    """
     # 容错：模型偶尔会包一层 ```json ... ```
     text = raw.strip()
     if text.startswith("```"):
@@ -96,7 +165,7 @@ def _parse_decision(raw: str) -> AgentDecision:
         text = text.strip()
 
     try:
-        data = json.loads(text)
+        data = json.loads(text)  # 将字符串的json数据尝试解析成dict数据
     except json.JSONDecodeError:
         logger.warning("agent planner JSON 解析失败，降级 proceed：raw=%r", raw)
         return AgentDecision(action="proceed", reason="planner_parse_failed")

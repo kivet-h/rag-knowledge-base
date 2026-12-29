@@ -4,7 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class KeywordRetriever:
-    """关键词检索器：query → tsquery → ts_rank Top-K。
+    """关键字检索业务层：
+    关键词检索器：query → tsquery → ts_rank Top-K。
 
     接口与 VectorRetriever 对齐（都暴露 `search(query, top_k)`），
     便于 HybridRetriever 把两路当成对称输入做 RRF 融合。

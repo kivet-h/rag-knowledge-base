@@ -35,6 +35,28 @@ class RetrievedChunk:
 
 
 class VectorRetriever:
+    """向量检索业务层：
+
+    功能：
+    - search：先将问题进行向量化，然后拿到问题向量去数据库中比对查询
+
+    返回：list[RetrievedChunk]
+    RetrievedChunk(
+        chunk_id=chunk.id,
+        document_id=chunk.document_id,
+        document_name=chunk.document.name,
+        content=chunk.content,
+        page_no=chunk.page_no,
+        section_path=chunk.section_path,
+        # pgvector cosine_distance ∈ [0, 2]；标准化为 similarity
+        # 同方向归一化向量下，distance ∈ [0, 1]，similarity ∈ [0, 1]
+        score=1.0 - distance,
+        sources=("vector",),
+        vector_rank=rank,
+        vector_score=1.0 - distance,
+    )
+    """
+
     def __init__(self, session: AsyncSession) -> None:
         self.chunk_repo = DocumentChunkRepository(session)
 

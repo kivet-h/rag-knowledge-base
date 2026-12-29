@@ -11,6 +11,11 @@ async def stream_generate(state: RAGState) -> AsyncIterable[str]:
     refused 状态下调用方应直接跳过本函数。
     """
 
+    # messages: list[BaseMessage] = [
+    #   SystemMessage(系统提示+参考资料),
+    #   HumanMessage/AIMessage...(历史),
+    #   HumanMessage(question)
+    # ]
     messages = build_answer_messages(
         question=state.get("question", ""),
         chunks=state.get("retrieved_chunks", []),

@@ -12,6 +12,15 @@ logger = get_logger(__name__)
 
 
 class CosClient:
+    """COS 数据访问层：代码与 COS 库之间的操作
+
+    功能列表：
+    - ping：通过 head_bucket 验证凭据和桶可达性
+    - put_object：上传字节流到指定object key。同名覆盖
+    - get_object：读取 object 全部字节(**下载并把流读成 bytes**)
+    - delete_object：删除指定 key 的 object。腾讯云 SDK 删除不存在的 key 不会抛 404，天然幂等”
+    """
+
     def __init__(self) -> None:
         if not settings.cos_configured:
             raise ConfigurationError("腾讯云 COS 未配置，请在 .env 中配置 COS_* 变量")
@@ -70,7 +79,7 @@ class CosClient:
         return await asyncio.to_thread(_read)
 
     async def delete_object(self, key: str) -> None:
-        """删除指定 object 的流式对象。腾讯云 SDK 删除不存在的 key 不会抛 404，天然幂等"""
+        """删除指定 key 的 object。腾讯云 SDK 删除不存在的 key 不会抛 404，天然幂等”"""
         await asyncio.to_thread(
             self._client.delete_object, Bucket=self._bucket, Key=key
         )

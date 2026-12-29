@@ -3,7 +3,7 @@ import { Alert, Avatar, Spin, Typography } from "antd";
 import { RobotOutlined, UserOutlined } from "@ant-design/icons";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { gfmComponents } from "@/components";
+import { AgentStepsPanel, gfmComponents, QueryRoutePanel } from "@/components";
 import { CitationList } from "@/components";
 import type { CitationListHandle } from "@/components/CitationList";
 import type { UiMessage } from ".";
@@ -100,6 +100,10 @@ const MessageBubble = ({ message }: MessageBubbleProps) => {
                     <Text type="secondary">
                         <Spin size="small" /> 正在思考...
                     </Text>
+                ) : null}
+                {!isUser && message.queryRoute ? <QueryRoutePanel queryRoute={message.queryRoute} /> : null}
+                {!isUser && message.agentSteps && message.agentSteps.length > 0 ? (
+                    <AgentStepsPanel steps={message.agentSteps} />
                 ) : null}
                 {!isUser && message.citations.length > 0 ? (
                     <CitationList ref={citationRef} citations={message.citations} messageId={message.id} />

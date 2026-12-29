@@ -60,7 +60,52 @@ def format_context(chunks: list[RetrievedChunk]) -> str:
 
 
 def history_to_messages(history: list[Message]) -> list[BaseMessage]:
-    """把数据库 Message 转成 langchain BaseMessage，用于塞进 prompt。"""
+    """把数据库 Message 转成 langchain BaseMessage，用于塞进 prompt。
+
+    参数history的数据格式类型：假设会话里已有两轮对话，返回的 history 大致如下
+    history = [
+        Message( # Message类型是app.db.models.Message
+            id=UUID("6f1c...a1"),
+            conversation_id=UUID("3b9e...f0"),
+            role="user",                       # 实际是 MessageRole.USER（str 枚举）
+            content="差旅住宿标准是多少？",
+            extra_metadata={},
+            created_at=datetime(2026, 12, 28, 10, 0, 1, tzinfo=timezone.utc),
+        ),
+        Message(
+            id=UUID("9a2d...b7"),
+            conversation_id=UUID("3b9e...f0"),
+            role="assistant",                  # MessageRole.ASSISTANT
+            content="一线城市住宿标准为每晚不超过 600 元 [1]。",
+            extra_metadata={},                 # 数据库列名是 metadata，Python 属性名是 extra_metadata
+            created_at=datetime(2026, 12, 28, 10, 0, 4, tzinfo=timezone.utc),
+        ),
+        Message(
+            id=UUID("c4e8...d3"),
+            conversation_id=UUID("3b9e...f0"),
+            role="user",
+            content="那餐补呢？",
+            extra_metadata={},
+            created_at=datetime(2026, 12, 28, 10, 1, 10, tzinfo=timezone.utc),
+        ),
+        Message(
+            id=UUID("e7b0...92"),
+            conversation_id=UUID("3b9e...f0"),
+            role="assistant",
+            content="餐补每日 100 元 [1]。",
+            extra_metadata={},
+            created_at=datetime(2026, 12, 28, 10, 1, 13, tzinfo=timezone.utc),
+        ),
+    ]
+
+    转换后返回数据格式大致如下：
+    [
+        HumanMessage(content="差旅住宿标准是多少？"),
+        AIMessage(content="一线城市住宿标准为每晚不超过 600 元 [1]。"),
+        HumanMessage(content="那餐补呢？"),
+        AIMessage(content="餐补每日 100 元 [1]。"),
+    ]
+    """
     messages: list[BaseMessage] = []
     for msg in history:
         if msg.role == MessageRole.USER:
@@ -75,7 +120,11 @@ def history_to_messages(history: list[Message]) -> list[BaseMessage]:
 def build_answer_messages(
     question: str, chunks: list[RetrievedChunk], history: list[Message]
 ) -> list[BaseMessage]:
-    """组装最终送给 LLM 的 message 列表"""
+    """组装最终送给 LLM 的 message 列表
+
+    返回数据示例：
+    [SystemMessage(系统提示+参考资料), HumanMessage/AIMessage...(历史), HumanMessage(question)]
+    """
     prompt_value = RAG_ANSWER_PROMPT.invoke(
         {
             "context": format_context(chunks),
@@ -89,3 +138,156 @@ def build_answer_messages(
 
 # 检索失败时的固定拒答文案，集中管理便于后续章节统一调整
 REFUSAL_ANSWER = "抱歉，知识库中没有找到与该问题相关的可靠依据。"
+
+# ===================== 路由 prompt =====================
+_ROUTE_SYSTEM = """你是 RAG 系统的查询路由器，要把用户问题归到下列 4 种策略之一：
+
+- original：问题清晰、表达完整、用词具体（含专有名词 / 编号 / 实体），直接检索即可。
+- rewrite：问题存在指代("它"、"这个"、"那")、省略、口语化或表达不完整，需要改写成独立完整的问题。
+- hyde：问题抽象 / 开放式("什么是..."、"为什么..."、"如何理解..."），关键词稀疏，直接检索容易召回不到。
+- multi_query：问题包含多个角度、多个并列子问题，或者一个角度难以一次召回全（如"对比 A 和 B"、"X 的优缺点"）。
+
+只输出一个英文小写的 route 名称，不要加任何解释、引号或标点。"""
+
+_ROUTE_HUMAN = "{question}"
+
+QUERY_ROUTE_PROMPT = ChatPromptTemplate.from_messages(
+    [("system", _ROUTE_SYSTEM), ("human", _ROUTE_HUMAN)]
+)
+
+
+# ===================== rewrite prompt =====================
+_REWRITE_SYSTEM = """你是一个查询改写助手。把用户问题改写成一个**独立完整**的检索查询：
+
+    - 消解指代("它"、"这个"、"那")和省略，补齐缺失主语 / 宾语。
+    - 把口语化表达改成书面、客观、具体的描述。
+    - 不要扩写、不要解释、不要回答问题。
+    - 输出**单行**改写后的问题，不要加引号或编号。"""
+
+QUERY_REWRITE_PROMPT = ChatPromptTemplate.from_messages(
+    [("system", _REWRITE_SYSTEM), ("human", "{question}")]
+)
+
+
+# ===================== HyDE prompt =====================
+_HYDE_SYSTEM = """你是一个 HyDE（Hypothetical Document Embeddings）助手。请基于一般领域常识，
+写一段**假设性的回答**用于向量召回——不需要真实，但要包含问题相关的关键词、术语和概念。
+要求：
+- 长度 80-200 字之间。
+- 用陈述句和具体名词，多覆盖该问题相关的概念。
+- 不要写"我认为"、"可能"、"假设"之类的虚词。
+- 不要表达"无法回答"——HyDE 的目的就是制造可用于嵌入的稠密文本。
+- 直接输出回答正文，不加标题、不加引号。"""
+HYDE_PROMPT = ChatPromptTemplate.from_messages(
+    [("system", _HYDE_SYSTEM), ("human", "{question}")]
+)
+
+
+# ===================== Multi-Query prompt =====================
+_MULTI_QUERY_SYSTEM = """你是一个查询扩展助手。请把用户问题改写成 {n} 个**不同角度**的子查询，
+用于多路向量召回，提高覆盖率。
+要求：
+- 每个子查询独立、完整、可单独检索。
+- 子查询之间在角度 / 用词 / 粒度上互相错开，不要只是同义词替换。
+- 每行一个子查询，**不要**编号、不要前缀、不要解释。
+- 输出 {n} 行，不多不少。"""
+MULTI_QUERY_PROMPT = ChatPromptTemplate.from_messages(
+    [("system", _MULTI_QUERY_SYSTEM), ("human", "{question}")]
+)
+
+
+# ===================== 封装 4 个 build 函数，让节点不用直接和 ChatPromptTemplate 打交道 =====================
+def build_route_messages(question: str) -> list[BaseMessage]:
+    return list(QUERY_ROUTE_PROMPT.invoke({"question": question}).to_messages())
+
+
+def build_rewrite_messages(question: str) -> list[BaseMessage]:
+    """
+    QUERY_REWRITE_PROMPT 数据结构：
+    ChatPromptTemplate(
+        messages = [
+            SystemMessagePromptTemplate(prompt=PromptTemplate(template="你是一个查询改写助手...")),
+            HumanMessagePromptTemplate(prompt=PromptTemplate(template="{question}")),
+        ]
+        input_variables = ['question']
+    )
+
+    QUERY_REWRITE_PROMPT.invoke({"question": question}) 数据结构：
+    ChatPromptValue(
+        messages=[
+            SystemMessage(content="你是一个查询改写助手。把用户问题改写成一个独立完整..."),
+            HumanMessage(content="它是什么"),
+        ]
+    )
+
+    QUERY_REWRITE_PROMPT.invoke({"question": question}).to_messages() 数据结构：
+    [
+        SystemMessage(
+            content="你是一个查询改写助手。把用户问题改写成一个独立完整的检索查询：...",
+            additional_kwargs={},
+        ),
+        HumanMessage(
+            content="它和去年的标准相比有什么变化？",
+            additional_kwargs={},
+        ),
+    ]
+    """
+    return list(QUERY_REWRITE_PROMPT.invoke({"question": question}).to_messages())
+
+
+def build_hyde_messages(question: str) -> list[BaseMessage]:
+    return list(HYDE_PROMPT.invoke({"question": question}).to_messages())
+
+
+def build_multi_query_messages(question: str, n: int) -> list[BaseMessage]:
+    return list(MULTI_QUERY_PROMPT.invoke({"question": question, "n": n}).to_messages())
+
+
+# ============================================================================
+# 第 7 章：Agentic RAG 决策器 prompt
+# ============================================================================
+_AGENT_PLAN_SYSTEM = """你是 RAG 系统的检索决策器。系统会基于检索到的片段回答用户问题，
+但上一轮检索的结果不够好（Top1 语义相似度过低或没有命中）。请基于"前几轮的检索观察"，决定下一步：
+
+可选 action：
+- proceed：当前候选已经足够回答问题，直接进入答案生成。
+- rewrite_query：当前 query 不够清晰 / 过于口语化 / 含指代，需要换一个表达再检索；必须给出 new_query。
+- switch_route：换一种检索策略。可选 new_route：original / rewrite / hyde / multi_query。
+- refuse：多轮都召回不到相关内容，知识库可能不覆盖，提前拒答。
+
+策略选择建议：
+- 已经尝试过 rewrite 仍未命中 → 试 hyde（抽象问题）或 multi_query（多角度）。
+- 已经尝试过 multi_query 仍未命中 → 试 refuse。
+- 问题里包含明确实体 / 编号但都没检索到 → 优先 refuse，避免无意义改写。
+
+只输出**单行 JSON**，键固定为 action / reason / new_query / new_route，缺失字段填 null。
+示例：{{"action": "rewrite_query", "reason": "原 query 含指代", "new_query": "差旅住宿标准", "new_route": null}}"""
+
+_AGENT_PLAN_HUMAN = """用户原始问题：{question}
+
+当前 query：{current_query}
+当前 route：{current_route}
+
+历史轮次观察：
+{history}
+
+请输出下一步决策的 JSON。"""
+
+AGENT_PLAN_PROMPT = ChatPromptTemplate.from_messages(
+    [("system", _AGENT_PLAN_SYSTEM), ("human", _AGENT_PLAN_HUMAN)]
+)
+
+
+def build_agent_plan_messages(
+    question: str, current_query: str, current_route: str, history: str
+) -> list[BaseMessage]:
+    return list(
+        AGENT_PLAN_PROMPT.invoke(
+            {
+                "question": question,
+                "current_query": current_query,
+                "current_route": current_route,
+                "history": history,
+            }
+        ).to_messages()
+    )

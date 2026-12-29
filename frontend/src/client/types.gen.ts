@@ -5,6 +5,49 @@ export type ClientOptions = {
 };
 
 /**
+ * AgentStep
+ *
+ * Agentic RAG 单轮决策 + 观察快照。
+ *
+ * plan_retrieval 先填决策字段（round / action / reason / route / query），
+ * retrieve 跑完后 observe_context 回填观察字段（retrieved_count / top_score / sufficient）。
+ */
+export type AgentStep = {
+    /**
+     * Round
+     */
+    round: number;
+    /**
+     * Action
+     */
+    action: 'initial' | 'proceed' | 'rewrite_query' | 'switch_route' | 'refuse';
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Route
+     */
+    route: 'original' | 'rewrite' | 'hyde' | 'multi_query';
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Retrieved Count
+     */
+    retrieved_count?: number | null;
+    /**
+     * Top Score
+     */
+    top_score?: number | null;
+    /**
+     * Sufficient
+     */
+    sufficient?: boolean | null;
+};
+
+/**
  * Body_uploadDocument
  */
 export type BodyUploadDocument = {
@@ -61,6 +104,7 @@ export type CitationRead = {
      * Quote
      */
     quote: string;
+    retrieval_meta?: RetrievalMeta | null;
 };
 
 /**
@@ -347,6 +391,76 @@ export type MessageRead = {
      * Citations
      */
     citations?: Array<CitationRead>;
+    query_route?: QueryRouteRead | null;
+    /**
+     * Agent Steps
+     */
+    agent_steps?: Array<AgentStep> | null;
+};
+
+/**
+ * QueryRouteRead
+ *
+ * Query 优化的调试快照。仅 assistant 消息会带，前端用于渲染调试面板。
+ */
+export type QueryRouteRead = {
+    /**
+     * Route
+     */
+    route: 'original' | 'rewrite' | 'hyde' | 'multi_query';
+    /**
+     * Query
+     */
+    query: string;
+    /**
+     * Rewritten Query
+     */
+    rewritten_query?: string | null;
+    /**
+     * Hyde Answer
+     */
+    hyde_answer?: string | null;
+    /**
+     * Multi Queries
+     */
+    multi_queries?: Array<string> | null;
+};
+
+/**
+ * RetrievalMeta
+ *
+ * 混合检索调试元数据。
+ * - sources：该 chunk 命中的检索路（vector / keyword），两路都命中即"混合"
+ * - *_rank：在该路召回结果中的名次（从 1 开始），用于复盘排序
+ * - vector_score：cosine similarity，绝对值有意义，做拒答阈值用
+ * - keyword_score：ts_rank，相对值，跨 query 不可比
+ * - rrf_score：两路融合分，仅在同一次检索内可比
+ */
+export type RetrievalMeta = {
+    /**
+     * Sources
+     */
+    sources?: Array<string>;
+    /**
+     * Vector Rank
+     */
+    vector_rank?: number | null;
+    /**
+     * Vector Score
+     */
+    vector_score?: number | null;
+    /**
+     * Keyword Rank
+     */
+    keyword_rank?: number | null;
+    /**
+     * Keyword Score
+     */
+    keyword_score?: number | null;
+    /**
+     * Rrf Score
+     */
+    rrf_score?: number | null;
 };
 
 /**

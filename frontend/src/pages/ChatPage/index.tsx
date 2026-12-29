@@ -3,7 +3,7 @@ import { Button, Empty, Input, Space, Spin, Typography, message as antdMessage }
 import { PlusOutlined, SendOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createConversation, getConversation } from "@/client/sdk.gen";
-import type { CitationRead, MessageRead } from "@/client/types.gen";
+import type { AgentStep, CitationRead, MessageRead, QueryRouteRead } from "@/client/types.gen";
 import { streamChat, type ChatStreamEvent } from "@/api/chatStream";
 import { formatApiError } from "@/utils/errors";
 import MessageBubble from "./MessageBubble";
@@ -20,6 +20,8 @@ export interface UiMessage {
     role: "user" | "assistant";
     content: string;
     citations: CitationRead[];
+    queryRoute?: QueryRouteRead | null;
+    agentSteps?: AgentStep[] | null;
     status?: AssistantStatus;
     error?: string | null;
 }
@@ -30,6 +32,8 @@ const fromServerMessage = (m: MessageRead): UiMessage => {
         role: m.role === "assistant" ? "assistant" : "user",
         content: m.content,
         citations: m.citations ?? [],
+        queryRoute: m.query_route ?? null,
+        agentSteps: m.agent_steps ?? null,
         status: "done",
     };
 };
@@ -101,6 +105,7 @@ const ChatPage = () => {
         };
     }, []);
 
+    /** 新建对话 */
     const handleNewConversation = () => {
         abortRef.current?.abort();
         createMutation.mutate();
@@ -148,6 +153,12 @@ const ChatPage = () => {
                 onEvent: (event: ChatStreamEvent) => {
                     switch (event.type) {
                         case "start":
+                            break;
+                        case "query_route":
+                            updateAssistant((prev) => ({ ...prev, queryRoute: event.queryRoute }));
+                            break;
+                        case "agent_steps":
+                            updateAssistant((prev) => ({ ...prev, agentSteps: event.steps }));
                             break;
                         case "citations":
                             updateAssistant((prev) => ({ ...prev, citations: event.citations }));

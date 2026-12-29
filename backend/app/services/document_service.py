@@ -64,6 +64,26 @@ logger = get_logger(__name__)
 
 
 class DocumentService:
+    """业务层：文档、chunks相关数据库操作
+
+    注意：
+    - 此文件主要是写业务代码，不直接写查询语句，CRUD 委托给 repo；但事务提交与刷新由本层负责
+    - 操作数据库的文档，使用的是：backend/app/db/repositories/document_repo.py 文件封装提供的能力
+    - 操作数据库的chunk，使用的是：backend/app/db/repositories/chunk_repo.py 文件封装提供的能力
+
+    在哪使用：
+    - 文档API路由文件（backend/app/api/routes/documents.py）
+
+    主要功能：
+    - upload：将文件上传至 COS 服务器
+    - get: 根据 document_id 获取文档信息
+    - list_documents: 获取文档列表
+    - delete: 删除文档
+    - retry: 从 failed 重新触发 ingest
+    - list_chunks：获取某个文档的所有 chunk 列表
+    - get_chunk：获取指定文档下某一条 chunk
+    """
+
     def __init__(
         self, session: AsyncSession, file_service: FileService | None = None
     ) -> None:
@@ -75,7 +95,9 @@ class DocumentService:
     async def upload(
         self, file: UploadFile, background_tasks: BackgroundTasks
     ) -> Document:
-        """将文件上传至服务器"""
+        """将文件上传至 COS 服务器
+        判断上传文档内容是否为空、是否超过上限 -->
+        """
         mime_type, suffix = _resolve_mime_and_suffix(file)
 
         content = await file.read()
@@ -109,10 +131,16 @@ class DocumentService:
         )
 
         await self.repo.add(document)
+        # commit作用：真正把变更写进数据库。
+        # 前面 await self.repo.add(document) 只是把对象加入 session 的待插入队列（pending 状态），并没有执行 SQL。
+        # commit() 会先 flush（发出 INSERT 语句），再提交事务，之后其他连接或 session 才能查到这条记录。
         await self.session.commit()
+        # refresh作用：提交之后，用 SELECT 把数据库中的最新值重新读取回 document 对象。之所以需要它，是因为这个模型有些字段由数据库生成，Python 对象里暂时没有值或者值已经过期。
+        # 1. created_at、updated_at 使用了 server_default=func.now()，它们的值由 PostgreSQL 在插入时填充；refresh 会把这些值回填到对象上，从而避免调用方访问时触发懒加载并报错，也避免拿到 None。
+        # 2. 它还会一并同步数据库里的触发器或默认值可能改动过的其他列，确保返回给接口层的 document 与数据库中一致。
         await self.session.refresh(document)
 
-        # 推进到后台任务前 commit，确保 ingest pipeline 用独立 session 也能查到
+        # ingest_document 中使用的是独立的 session，所以进入后台任务之前，必须先 commit，保证 ingest pipeline 用独立 session 也能查到
         background_tasks.add_task(ingest_document, document.id)
 
         return document

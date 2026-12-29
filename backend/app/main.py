@@ -12,8 +12,10 @@ def create_app() -> FastAPI:
     configure_logging()
     logger = get_logger(__name__)
 
+    # 配置日志
     app = FastAPI(title=settings.app_name)
 
+    # 添加CORS
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -22,7 +24,10 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    # 注册全局异常处理器
     register_error_handlers(app)
+
+    # 挂载路由(统一带 /api 前缀)
     app.include_router(health.router, prefix="/api")
     app.include_router(documents.router, prefix="/api")
     app.include_router(chat.router, prefix="/api")

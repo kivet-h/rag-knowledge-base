@@ -1,5 +1,3 @@
-"""文本切分"""
-
 import hashlib
 
 from app.core.config import settings
@@ -23,8 +21,64 @@ def _build_splitter() -> RecursiveCharacterTextSplitter:
 
 
 def split(documents: list[Document]) -> list[Document]:
+    """文本切分
+
+    传入documents数据结构类似：
+    Document(
+        page_content="# 员工手册
+        ## 第一章 总则
+        ...整篇转换后的 Markdown 文本...",
+        metadata={"source": "员工手册.pdf"},
+        type="Document",
+        id=None,
+    )
+
+    输出：
+    [
+        Document(
+            page_content="第一章 总则\n\n第一条 本手册适用于公司全体员工……",
+            metadata={
+                "source": "员工手册.pdf",
+                "chunk_index": 0,
+                "chunk_hash": "9b1c2f3e4a5d6b7c8e9f0a1b2c3d4e5f",
+            },
+            type="Document",
+            id=None,
+        ),
+        Document(
+            page_content="……口令长度不得少于 8 位，且应包含大小写字母与数字。",
+            metadata={
+                "source": "员工手册.pdf",
+                "chunk_index": 1,
+                "chunk_hash": "3f7a9c2b1d4e6f8a0b2c4d6e8f0a1b3c",
+            },
+            type="Document",
+            id=None,
+        ),
+        # ...
+    ]
+    """
+
     splitter = _build_splitter()
     chunks = splitter.split_documents(documents)
+    """
+    这里的chunks数据结构类似：
+    [
+        Document(
+            page_content="第一章 总则\n\n第一条 本手册适用于公司全体员工……",
+            metadata={"source": "员工手册.pdf"},
+            type="Document",
+            id=None,
+        ),
+        Document(
+            page_content="……口令长度不得少于 8 位，且应包含大小写字母与数字。",
+            metadata={"source": "员工手册.pdf"},
+            type="Document",
+            id=None,
+        ),
+        # ...
+    ]
+    """
 
     # 给每个 chunk 补上两个元数据 chunk_index 和 chunk_hash。
     # chunk_index 是切分顺序，用来在前端按顺序展示；

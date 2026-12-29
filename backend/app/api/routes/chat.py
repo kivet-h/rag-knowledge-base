@@ -1,3 +1,11 @@
+"""chat API路由
+
+API列表：
+- post /conversations：创建会话
+- get /conversations/{conversation_id}：返回会话本身 + 全部历史消息（含引用）
+- post /conversations/{conversation_id}/chat：SSE 流式问答
+"""
+
 from collections.abc import AsyncIterable
 from uuid import UUID
 
@@ -26,6 +34,7 @@ router = APIRouter(prefix="/conversations", tags=["chat"])
 async def create_conversation(
     payload: ConversationCreate, session: DbSession
 ) -> ConversationRead:
+    """创建会话"""
     service = ChatService(session)
     conversation = await service.create_conversation(title=payload.title)
     return ConversationRead.model_validate(conversation)
@@ -39,7 +48,7 @@ async def create_conversation(
 async def get_conversation(
     conversation_id: UUID, session: DbSession
 ) -> ConversationDetail:
-    """返回会话本身 + 全部历史消息（含引用）。"""
+    """返回会话本身 + 全部历史消息（含引用）"""
     service = ChatService(session)
     conversation, messages = await service.list_messages(conversation_id)
     return ConversationDetail(
@@ -57,7 +66,7 @@ async def stream_chat(
     conversation_id: UUID, payload: ChatRequest, session: DbSession
 ) -> AsyncIterable[ServerSentEvent]:
     """SSE 流式问答。
-    事件协议：message_start → citations → token...(多次) → message_end；
+    事件协议：message_start → query_route → citations → token...(多次) → message_end；
     任何阶段出错改 yield error。前端用 @microsoft/fetch-event-source 接。
     """
     service = ChatService(session)

@@ -118,3 +118,6 @@ celerybeat.pid
 
 # Alembic 本地配置（如有）
 alembic.ini.local
+
+# ===== 其它 =====
+private-folder-alias.json
